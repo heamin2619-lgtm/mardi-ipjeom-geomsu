@@ -1,0 +1,22 @@
+{
+ "version": 202612081627,
+ "label": "2026-12-08 16:27",
+ "note": "메모 날짜가 전각 문자(＊１２／８)여도 인식하도록 수정, 자동 업데이트 추가",
+ "files": {
+  "1_설치.bat": "0dc5eb3014cb1c42bac49375d9c5a31aad3b950b8f9fa0e682b76d27addaa77d",
+  "3_비밀번호_다시입력.bat": "2fa081de1ba9c9b03d56dd7057ce2258986fc7bf6cd4fda40a3747deff659969",
+  "4_이_노트북에서_정보삭제.bat": "5c543313715418f6c5f660bdcd3062066f97f774710263a0d6b04fc8efe7139d",
+  "check.py": "9359b8754bec9ea572d85e3b21887811e004c0af6d256a0c7c2ac213cdfdaac9",
+  "update.py": "bd0a92746dbea1990a55ba0f90ba162751e2b18e558ff0fd39b852340106b6f5",
+  "★설치_및_사용_설명서.txt": "2a9ae4de4080e647ac7f3e49da48ccf64634de78fddd47ed3fff5a359c9ae057",
+  "설명서.html": "e755c36fb69468942b235e100f8eabc8627c728a36196da5bfe0b5c747fbd6d1"
+ },
+ "requires": {
+  "pandas": "pandas>=2.2,<4",
+  "openpyxl": "openpyxl>=3.1,<4",
+  "xlrd": "xlrd>=2.0,<3",
+  "playwright": "playwright>=1.49,<2",
+  "keyring": "keyring>=25,<27",
+  "cryptography": "cryptography>=42,<47"
+ }
+}

@@ -1,0 +1,469 @@
+<meta charset="utf-8">
+<title>마르디 입점검수 자동화 설명서</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one calm reading column; setup steps are checkable cards, sticky progress bar; security section as a two-column do/don't */
+:root{
+  --bg:#f6f5f2; --surface:#ffffff; --sunken:#eeece7; --line:#dcd8d0;
+  --fg:#22231f; --muted:#6a6a62; --accent:#2f6b4f; --accent-soft:#e1efe7;
+  --ok-bg:#d9f0df; --ok-fg:#1e5a32; --bad-bg:#fbdcdc; --bad-fg:#8a2323; --warn-bg:#fdf0cf; --warn-fg:#7a5a07;
+  --term-bg:#1d2421; --term-fg:#d7e3dc; --term-dim:#86978e; --term-ok:#8fdcaa; --term-bad:#f2a3a3;
+  --display:"IBM Plex Sans KR","Noto Sans KR","Malgun Gothic",sans-serif;
+  --body:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --mono:"IBM Plex Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151816; --surface:#1d211f; --sunken:#262b28; --line:#343a36;
+  --fg:#e8ebe7; --muted:#9aa29c; --accent:#7cc4a0; --accent-soft:#22362c;
+  --ok-bg:#1f3a28; --ok-fg:#9fe0b4; --bad-bg:#432325; --bad-fg:#f3b0b0; --warn-bg:#3d3418; --warn-fg:#f0d58a;
+  --term-bg:#0f1311; --term-fg:#d7e3dc; --term-dim:#7d8d85; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151816; --surface:#1d211f; --sunken:#262b28; --line:#343a36;
+  --fg:#e8ebe7; --muted:#9aa29c; --accent:#7cc4a0; --accent-soft:#22362c;
+  --ok-bg:#1f3a28; --ok-fg:#9fe0b4; --bad-bg:#432325; --bad-fg:#f3b0b0; --warn-bg:#3d3418; --warn-fg:#f0d58a;
+  --term-bg:#0f1311; --term-fg:#d7e3dc; --term-dim:#7d8d85; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:720px;margin:0 auto;padding-block:40px 80px;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:2rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.4rem;font-weight:700}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:0}
+.eyebrow{font-family:var(--display);font-size:.78rem;font-weight:600;letter-spacing:.08em;color:var(--accent)}
+.lede{color:var(--muted);font-size:1.05rem}
+section{display:flex;flex-direction:column;gap:20px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+kbd,.file,code{font-family:var(--mono);font-size:.88em;background:var(--sunken);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.file{color:var(--accent);font-weight:500;white-space:nowrap}
+b{font-weight:700}
+a{color:var(--accent)}
+
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.flow div{text-align:center;font-size:.92rem}
+.flow div strong{display:block;font-family:var(--display);font-size:1rem}
+.flow .arrow{color:var(--muted);font-size:1.3rem;text-align:center}
+.flow small{color:var(--muted)}
+@media (max-width:560px){.flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg)}}
+
+.progress{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;display:flex;align-items:center;gap:12px;font-size:.9rem;color:var(--muted);border-bottom:1px solid var(--line)}
+.bar{flex:1;height:8px;background:var(--sunken);border-radius:99px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+@media (prefers-reduced-motion:reduce){.bar span{transition:none}}
+
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.step.done{border-color:var(--accent)}
+.step-top{display:flex;gap:14px;align-items:flex-start}
+.num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-family:var(--display);font-weight:700;display:grid;place-items:center}
+.step.done .num{background:var(--accent);color:var(--surface)}
+.step-top > div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.time{font-size:.82rem;color:var(--muted)}
+.step ol,.step ul,.plain{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+.check{display:flex;align-items:center;gap:10px;font-size:.92rem;font-weight:500;cursor:pointer;align-self:flex-start;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--sunken)}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.check:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+
+.note{border-radius:8px;padding:12px 14px;font-size:.92rem;display:flex;flex-direction:column;gap:4px}
+.note.warn{background:var(--warn-bg);color:var(--warn-fg)}
+.note.tip{background:var(--accent-soft);color:var(--fg)}
+.note.bad{background:var(--bad-bg);color:var(--bad-fg)}
+
+.mock{border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.88rem;background:var(--surface)}
+.mock-bar{background:var(--sunken);padding:6px 12px;font-size:.78rem;color:var(--muted);border-bottom:1px solid var(--line)}
+.mock-body{padding:14px;display:flex;flex-direction:column;gap:8px}
+.hl{background:var(--warn-bg);color:var(--warn-fg);border-radius:4px;padding:0 4px;font-weight:700}
+.fakebtn{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:2px 12px;background:var(--sunken)}
+.fakebtn.primary{border-color:var(--accent);color:var(--accent);font-weight:700}
+.fakefield{display:grid;grid-template-columns:5.5em 1fr;gap:8px;align-items:center}
+.fakefield span:last-child{border:1px solid var(--line);border-radius:4px;padding:2px 8px;background:var(--bg);font-family:var(--mono)}
+
+pre.ini,pre.term{margin:0;font-family:var(--mono);font-size:.85rem;line-height:1.6;border-radius:10px;padding:14px 16px;overflow-x:auto}
+pre.ini{background:var(--sunken);border:1px solid var(--line)}
+pre.ini .k{color:var(--accent);font-weight:500}
+pre.ini .c{color:var(--muted)}
+pre.term{background:var(--term-bg);color:var(--term-fg)}
+pre.term .d{color:var(--term-dim)}
+pre.term .ok{color:var(--term-ok)}
+pre.term .bad{color:var(--term-bad)}
+
+.files{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.9rem;align-items:baseline}
+.files span:nth-child(odd){font-family:var(--mono);color:var(--accent);font-size:.85rem}
+@media (max-width:480px){.files{grid-template-columns:1fr;gap:0 0}.files span:nth-child(even){margin-bottom:8px;color:var(--muted)}}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two > div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.two ol,.two ul{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px;font-size:.94rem}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
+.tag{font-family:var(--display);font-size:.8rem;font-weight:700;align-self:flex-start;padding:1px 10px;border-radius:99px}
+.tag.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.tag.bad{background:var(--bad-bg);color:var(--bad-fg)}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums;min-width:560px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--sunken);font-family:var(--display);font-weight:600;font-size:.8rem;white-space:nowrap}
+td.n{text-align:right;white-space:nowrap}
+tr.ok td{background:var(--ok-bg);color:var(--ok-fg)}
+tr.bad td{background:var(--bad-bg);color:var(--bad-fg)}
+tr.ref td{color:var(--muted)}
+.sec-tbl table{min-width:520px}
+.sec-tbl td:first-child{font-weight:600;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88rem}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.82rem;font-weight:700}
+.pill.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.pill.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.terms{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:.92rem;margin:0}
+.terms dt{font-weight:700}
+.terms dd{margin:0;color:var(--muted)}
+
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+details summary{cursor:pointer;font-weight:600;font-family:var(--display)}
+details[open] summary{margin-bottom:10px}
+details > div{display:flex;flex-direction:column;gap:6px;font-size:.94rem}
+.faq{display:flex;flex-direction:column;gap:10px}
+.help{background:var(--accent-soft);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:6px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:.88rem;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 12px;background:var(--surface)}
+nav.toc a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">마르디 · 매장 매니저용</span>
+  <h1>입점검수 자동화 설명서</h1>
+  <p class="lede">카톡으로 받은 패킹리스트와 good-md 출고요청 내역을 컴퓨터가 대신 맞춰 봐요. 각 매장 노트북에 한 번만 설치(약 15분)하면, 그다음부터는 더블클릭 한 번이면 끝나요.</p>
+  <div class="flow" aria-label="동작 흐름">
+    <div><strong>카톡 패킹리스트</strong><small>엑셀 파일</small></div>
+    <span class="arrow" aria-hidden="true">+</span>
+    <div><strong>good-md 출고요청</strong><small>내 계정으로 자동 로그인</small></div>
+    <span class="arrow" aria-hidden="true">→</span>
+    <div><strong>결과 엑셀</strong><small>안 맞는 상품은 빨간색</small></div>
+  </div>
+  <nav class="toc" aria-label="목차">
+    <a href="#setup">설치하기</a><a href="#daily">매일 쓰는 법</a><a href="#result">결과 읽는 법</a><a href="#security">보안 수칙</a><a href="#faq">문제 해결</a>
+  </nav>
+</header>
+
+<!-- 설치 -->
+<section id="setup">
+  <div class="sec-head">
+    <span class="eyebrow">처음 한 번만</span>
+    <h2>설치하기</h2>
+    <p class="lede">순서대로 따라 하고, 끝난 단계는 체크해 두세요. 체크 표시는 이 브라우저에만 기억돼요.</p>
+  </div>
+
+  <div class="progress" role="status"><span id="ptext">0 / 7 완료</span><div class="bar"><span id="pbar"></span></div></div>
+
+  <ol class="steps">
+
+    <li class="step">
+      <div class="step-top"><span class="num">1</span><div><h3>파일 받아서 압축 풀기</h3><span class="time">약 2분</span></div></div>
+      <ol>
+        <li>담당자에게 <span class="file">입점검수_자동화.zip</span>을 받아요. <b>담당자가 직접 보낸 파일만</b> 쓰세요. 다른 매장에서 쓰던 폴더를 복사해 오면 안 돼요.</li>
+        <li>zip 파일을 우클릭 → <b>[압축 풀기]</b> → 바탕화면에 풀어요.</li>
+        <li>폴더를 열었을 때 아래 파일들이 보이면 성공이에요.</li>
+      </ol>
+      <div class="mock">
+        <div class="mock-bar">바탕화면 › 입점검수_자동화</div>
+        <div class="mock-body files">
+          <span>1_설치.bat</span><span>처음 한 번 실행</span>
+          <span>2_입점검수_실행.bat</span><span>매일 실행</span>
+          <span>3_비밀번호_다시입력.bat</span><span>good-md 비밀번호를 바꿨을 때</span>
+          <span>4_이_노트북에서_정보삭제.bat</span><span>노트북을 반납·교체할 때</span>
+          <span>config.ini</span><span>우리 매장 정보 적는 곳</span>
+          <span>check.py</span><span>프로그램 본체 (건드리지 않기)</span>
+        </div>
+      </div>
+      <div class="note warn"><b>압축을 꼭 풀어 주세요</b><span>zip 안에서 바로 더블클릭하면 작동하지 않아요.</span></div>
+      <label class="check"><input type="checkbox" id="s1"> 압축 풀기 완료</label>
+    </li>
+
+    <li class="step">
+      <div class="step-top"><span class="num">2</span><div><h3>설치 파일 실행하기</h3><span class="time">약 5~10분 · 인터넷 연결 필요</span></div></div>
+      <ol>
+        <li><span class="file">1_설치.bat</span>을 더블클릭해요.</li>
+        <li>파란 경고창이 뜨면 <b>[추가 정보]</b> → <b>[실행]</b>을 눌러요. 직접 만든 프로그램이라 Windows가 처음 보는 파일로 표시하는 거예요.</li>
+      </ol>
+      <div class="mock">
+        <div class="mock-bar">Windows의 PC 보호</div>
+        <div class="mock-body">
+          <span>Microsoft Defender SmartScreen에서 인식할 수 없는 앱의 시작을 차단했습니다.</span>
+          <span><u class="hl">추가 정보</u></span>
+          <span style="text-align:right"><span class="fakebtn primary">실행</span> <span class="fakebtn">실행 안 함</span></span>
+        </div>
+      </div>
+      <ol start="3">
+        <li>검은 창에서 파이썬(프로그램 실행 도구)이 자동으로 설치돼요. "변경을 허용하시겠어요?"가 뜨면 <b>[예]</b>를 눌러요.</li>
+        <li>"<b>1_설치.bat 을 한 번 더 실행해 주세요</b>"가 나오면 창을 닫고 <span class="file">1_설치.bat</span>을 <b>한 번 더</b> 실행해요.</li>
+        <li>아래처럼 나오면 성공이에요.</li>
+      </ol>
+<pre class="term"><span class="d">[2/2] 필요한 부품 설치 중... (1~3분)</span>
+  <span class="ok">OK</span>
+==============================================
+ <span class="ok">설치 완료!</span>
+==============================================</pre>
+      <div class="note tip"><b>자동 설치가 안 되면</b><span><a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org/downloads</a>에서 [Download Python]으로 직접 설치하세요. 설치 첫 화면 맨 아래 <b>Add python.exe to PATH</b>를 꼭 체크하고, 끝나면 재부팅 후 <span class="file">1_설치.bat</span>을 다시 실행해요.</span></div>
+      <label class="check"><input type="checkbox" id="s2"> "설치 완료!" 확인</label>
+    </li>
+
+    <li class="step">
+      <div class="step-top"><span class="num">3</span><div><h3>우리 매장 코드 찾기</h3><span class="time">약 2분</span></div></div>
+      <ol>
+        <li>평소처럼 good-md에 로그인해요.</li>
+        <li><b>매장입점검수</b> 화면을 열어요.</li>
+        <li>조회 조건의 <b>그룹</b>과 <b>매장</b> 칸에 보이는 <b>숫자</b>를 적어 두세요. 매장 이름이 아니라 앞의 숫자 코드예요.</li>
+      </ol>
+      <div class="mock">
+        <div class="mock-bar">good-md › 매장입점검수 (예시)</div>
+        <div class="mock-body">
+          <div class="fakefield"><span>그룹</span><span><span class="hl">2000</span> 롯데백화점</span></div>
+          <div class="fakefield"><span>매장</span><span><span class="hl">2009</span> 롯데백화점 본점</span></div>
+        </div>
+      </div>
+      <p style="font-size:.92rem;color:var(--muted)">위 숫자는 롯데백화점 본점 예시예요. 우리 매장 숫자는 다를 수 있어요. 모르겠으면 담당자에게 물어보세요.</p>
+      <label class="check"><input type="checkbox" id="s3"> 그룹·매장 숫자 확인</label>
+    </li>
+
+    <li class="step">
+      <div class="step-top"><span class="num">4</span><div><h3>config.ini에 매장 정보 적기</h3><span class="time">약 2분</span></div></div>
+      <ol>
+        <li><span class="file">config.ini</span>를 우클릭 → [연결 프로그램] → <b>[메모장]</b>으로 열어요.</li>
+        <li><code>=</code> 뒤에 4가지를 적어요.</li>
+      </ol>
+<pre class="ini"><span class="k">회사코드</span> = <span class="c">로그인 화면 첫 번째 칸 값</span>
+<span class="k">아이디</span> = <span class="c">내 good-md 아이디</span>
+<span class="k">비밀번호</span> =            <span class="c">← 비워 두기!</span>
+
+<span class="k">그룹코드</span> = <span class="c">3단계에서 찾은 그룹 숫자</span>
+<span class="k">매장코드</span> = <span class="c">3단계에서 찾은 매장 숫자</span></pre>
+      <ol start="3">
+        <li><kbd>Ctrl</kbd> + <kbd>S</kbd>로 저장하고 닫아요.</li>
+      </ol>
+      <div class="note bad"><b>비밀번호는 여기에 적지 마세요</b><span>5단계 첫 실행 때 검은 창이 비밀번호를 물어봐요. 거기서 입력하면 Windows 보관함에 암호화돼서 저장돼요. 혹시 적었더라도 프로그램이 보관함으로 옮기고 파일에서는 자동으로 지워요.</span></div>
+      <label class="check"><input type="checkbox" id="s4"> 저장 완료</label>
+    </li>
+
+    <li class="step">
+      <div class="step-top"><span class="num">5</span><div><h3>카톡 파일 저장 위치 확인</h3><span class="time">약 1분</span></div></div>
+      <ol>
+        <li>카카오톡 PC → 왼쪽 아래 <b>[⚙ 설정]</b> → <b>[채팅]</b>에서 "파일 저장 위치"를 봐요.</li>
+        <li><b>문서\카카오톡 받은 파일</b>이면 그대로 두면 돼요.</li>
+        <li>다른 폴더라면 그 경로를 <span class="file">config.ini</span>의 <code>패킹리스트폴더 =</code> 뒤에 붙여넣어요.</li>
+      </ol>
+      <label class="check"><input type="checkbox" id="s5"> 저장 위치 확인</label>
+    </li>
+
+    <li class="step">
+      <div class="step-top"><span class="num">6</span><div><h3>바탕화면 바로가기 만들기</h3><span class="time">약 1분 · 선택</span></div></div>
+      <ol>
+        <li><span class="file">2_입점검수_실행.bat</span> 우클릭 → [추가 옵션 표시] → [보내기] → <b>[바탕 화면(바로 가기 만들기)]</b></li>
+        <li>바탕화면 아이콘 이름을 <b>입점검수</b>로 바꿔요.</li>
+      </ol>
+      <label class="check"><input type="checkbox" id="s6"> 바로가기 완료</label>
+    </li>
+
+    <li class="step">
+      <div class="step-top"><span class="num">7</span><div><h3>처음 실행하고 비밀번호 저장하기</h3><span class="time">약 3분</span></div></div>
+      <ol>
+        <li>카톡에서 패킹리스트 엑셀을 눌러 <b>[저장]</b>해요.</li>
+        <li><b>입점검수</b> 아이콘을 더블클릭해요.</li>
+        <li>검은 창이 비밀번호를 물어보면 good-md 비밀번호를 <b>두 번</b> 입력해요. <b>글자가 화면에 안 보이는 게 정상</b>이에요. 다 치고 <kbd>Enter</kbd>.</li>
+        <li>Edge 창이 열리고 자동으로 로그인돼요. 처음 쓰는 노트북이면 휴대폰 문자 인증을 요구할 수 있어요. 그 창에서 직접 인증하세요.</li>
+        <li>결과 엑셀이 열리면 설치가 끝난 거예요. 다음부터는 비밀번호를 묻지 않아요.</li>
+      </ol>
+<pre class="term">  good-md 비밀번호를 입력해 주세요. (처음 한 번만 / 비밀번호 바꿨을 때)
+  ※ 입력해도 화면에 글자가 안 보이는 게 정상입니다. 다 치고 Enter.
+  비밀번호:
+  한 번 더:
+  <span class="ok">저장 완료</span> (이 Windows 계정에서만 꺼낼 수 있게 암호화 보관됩니다)
+
+<span class="d">[1/3] 패킹리스트 찾는 중...</span>
+   - 20261117 ○○백화점 ○○점 (화)출고.xls  (47행, 309개)
+<span class="d">[2/3] 출고요청 내역 가져오는 중...</span>
+  로그인 확인. 출고 내역 조회 중...
+   - 매장: ○○백화점 ○○점  (매장코드 ○○○○)
+<span class="d">[3/3] 비교 중...</span>
+
+ <span class="ok">○ 일치</span>  20261117 ○○백화점 ○○점 (화)출고.xls  (패킹 309 / 출고 309)</pre>
+      <div class="note tip"><span>"매장:" 뒤에 <b>우리 매장 이름</b>이 나오는지 꼭 확인하세요. 다른 매장 이름이 나오면 config.ini의 매장코드가 틀린 거예요.</span></div>
+      <label class="check"><input type="checkbox" id="s7"> 결과 엑셀이 열렸어요</label>
+    </li>
+  </ol>
+</section>
+
+<!-- 매일 -->
+<section id="daily">
+  <div class="sec-head">
+    <span class="eyebrow">매일</span>
+    <h2>평소에 쓰는 법</h2>
+    <p class="lede">패킹리스트가 카톡으로 오면 둘 중 편한 방법을 쓰세요.</p>
+  </div>
+  <div class="two">
+    <div>
+      <h3>그냥 실행하기</h3>
+      <ol>
+        <li>카톡 패킹리스트를 [저장]</li>
+        <li><b>입점검수</b> 아이콘 더블클릭</li>
+        <li>결과 엑셀 확인</li>
+      </ol>
+      <p style="font-size:.88rem;color:var(--muted)">최근 3일 안에 받은 패킹리스트를 모두 찾아서, 최근 7일 출고요청과 비교해요.</p>
+    </div>
+    <div>
+      <h3>파일을 끌어다 놓기</h3>
+      <ol>
+        <li>비교할 엑셀 파일을 마우스로 잡고</li>
+        <li><b>입점검수</b> 아이콘 위에 놓기</li>
+        <li>결과 엑셀 확인</li>
+      </ol>
+      <p style="font-size:.88rem;color:var(--muted)">끌어다 놓은 파일만 비교해요. 며칠 지난 파일을 볼 때 좋아요.</p>
+    </div>
+  </div>
+  <div class="note tip"><b>어떻게 짝을 지어요?</b><span>패킹리스트 파일 이름의 날짜(예: <code>20261117</code>, <code>11월17일</code>)와 출고메모의 날짜(<code>11/17</code>)가 같은 출고건끼리 짝지어요. 같은 날짜가 여러 건이면 바코드가 더 많이 겹치는 쪽으로 정해요.</span></div>
+</section>
+
+<!-- 결과 -->
+<section id="result">
+  <div class="sec-head">
+    <span class="eyebrow">결과 보기</span>
+    <h2>결과 엑셀 읽는 법</h2>
+    <p class="lede">맨 앞 <b>요약</b> 시트만 보면 돼요. 빨간 줄이 있을 때만 해당 시트를 열어 보세요.</p>
+  </div>
+  <div class="legend">
+    <span><span class="pill ok">○ 일치</span> 문제 없음</span>
+    <span><span class="pill bad">× 불일치</span> 수량이 다른 상품이 있음</span>
+    <span style="color:var(--muted)">회색 "패킹리스트 없음" 줄은 참고용이에요</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>패킹리스트</th><th>출고번호</th><th>출고메모</th><th>패킹합계</th><th>출고합계</th><th>판정</th></tr></thead>
+      <tbody>
+        <tr class="ok"><td>20261117 (화)출고</td><td>420641</td><td>*11/17(화) 출고 요청건</td><td class="n">309</td><td class="n">309</td><td>○ 일치</td></tr>
+        <tr class="bad"><td>20261117 악티프 (화)출고</td><td>420656</td><td>*11/17(화) 악티프 정기출고</td><td class="n">52</td><td class="n">51</td><td>× 불일치</td></tr>
+        <tr class="ref"><td>(패킹리스트 없음)</td><td>420642</td><td>*11/17(화) 출고 요청건</td><td class="n"></td><td class="n">2</td><td>참고</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:.88rem;color:var(--muted)">위 표는 설명용 예시예요.</p>
+  <p>빨간 줄의 시트를 열면 안 맞는 상품이 맨 위에 나와요.</p>
+  <dl class="terms">
+    <dt>수량 다름</dt><dd>박스에 온 수량과 출고요청 수량이 달라요. 차이가 +면 더 왔고, -면 덜 왔어요.</dd>
+    <dt>패킹에만 있음</dt><dd>박스에는 왔는데 출고요청에는 없는 상품이에요.</dd>
+    <dt>출고요청에만 있음</dt><dd>출고요청에는 있는데 박스에는 없는 상품이에요.</dd>
+  </dl>
+  <p style="font-size:.92rem;color:var(--muted)">결과 파일은 <b>바탕화면</b>에 <span class="file">입점검수결과_날짜_시간.xlsx</span>로 바로 저장되고 자동으로 열려요. 지난 결과가 필요 없으면 지워도 돼요.</p>
+</section>
+
+<!-- 보안 -->
+<section id="security">
+  <div class="sec-head">
+    <span class="eyebrow">꼭 읽어 주세요</span>
+    <h2>보안 수칙</h2>
+    <p class="lede">이 프로그램은 각자 <b>본인 계정</b>으로, <b>본인 노트북</b>에서만 돌아가요. 아래 몇 가지만 지키면 good-md를 직접 쓰는 것과 같은 수준으로 안전해요.</p>
+  </div>
+
+  <div class="tbl sec-tbl">
+    <table>
+      <thead><tr><th>정보</th><th>어디에 저장되나요</th><th>누가 볼 수 있나요</th></tr></thead>
+      <tbody>
+        <tr><td>비밀번호</td><td>Windows 자격 증명 관리자 (암호화)</td><td>그 노트북의 그 Windows 계정만</td></tr>
+        <tr><td>회사코드·아이디·매장코드</td><td><span class="file">config.ini</span> (보통 글자)</td><td>노트북을 쓰는 사람</td></tr>
+        <tr><td>로그인 기록</td><td><span class="file">browser_profile</span> 폴더</td><td>노트북을 쓰는 사람</td></tr>
+        <tr><td>결과 엑셀</td><td>바탕화면</td><td>노트북을 쓰는 사람</td></tr>
+        <tr><td>good-md 데이터</td><td>good-md 서버와만 주고받음</td><td>다른 곳으로 보내지 않음</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="two">
+    <div>
+      <span class="tag ok">이렇게 하세요</span>
+      <ul>
+        <li>담당자가 보낸 <b>원본 zip</b>으로만 설치</li>
+        <li>노트북에 <b>Windows 로그인 비밀번호(PIN)</b> 걸어 두기</li>
+        <li>자리를 비울 때 <kbd>Win</kbd> + <kbd>L</kbd>로 화면 잠그기</li>
+        <li>good-md 비밀번호를 바꾸면 <span class="file">3_비밀번호_다시입력.bat</span> 실행</li>
+        <li>노트북을 반납·교체할 때 <span class="file">4_이_노트북에서_정보삭제.bat</span> 실행</li>
+      </ul>
+    </div>
+    <div>
+      <span class="tag bad">이건 하지 마세요</span>
+      <ul>
+        <li>config.ini에 비밀번호 적기</li>
+        <li>내가 쓰던 폴더를 통째로 다른 사람에게 복사해 주기</li>
+        <li>다른 사람 계정으로 로그인하기</li>
+        <li>카톡·문자로 비밀번호 주고받기</li>
+        <li>check.py 내용을 고치거나, 출처 모를 "수정본" 쓰기</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note warn"><b>여러 명이 같이 쓰는 매장 PC라면</b><span>Windows 계정을 사람마다 따로 만들어 쓰세요. 같은 Windows 계정을 쓰면 저장된 비밀번호와 로그인 기록도 같이 쓰게 돼요.</span></div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="sec-head">
+    <span class="eyebrow">막혔을 때</span>
+    <h2>자주 생기는 문제</h2>
+  </div>
+  <div class="faq">
+    <details><summary>"config.ini 에 ○○ 이(가) 비어 있습니다"라고 나와요</summary><div>
+      <p>4단계를 다시 확인하세요. 회사코드·아이디·그룹코드·매장코드 네 개가 모두 있어야 해요. 저장(<kbd>Ctrl</kbd> + <kbd>S</kbd>)했는지도 확인하세요.</p>
+    </div></details>
+    <details><summary>더블클릭하면 검은 창이 바로 꺼져요</summary><div>
+      <p>파이썬이 제대로 설치되지 않은 거예요. 노트북을 재부팅하고 <span class="file">1_설치.bat</span>을 다시 실행하세요.</p>
+    </div></details>
+    <details><summary>"로그인을 확인하지 못했습니다"라고 나와요</summary><div>
+      <p>good-md 비밀번호를 바꿨다면 <span class="file">3_비밀번호_다시입력.bat</span>을 실행해서 새 비밀번호를 저장하세요.</p>
+      <p>Edge 창이 다른 창 뒤에 숨어 있었을 수 있어요. 다시 실행하고 작업표시줄의 Edge를 눌러 직접 로그인해도 돼요. 5분까지 기다려 줘요.</p>
+      <p>휴대폰 문자 인증 화면이 나왔다면 그 창에서 직접 인증하세요. 한 번 하면 다음부터는 기억돼요.</p>
+    </div></details>
+    <details><summary>"조회된 출고 내역이 없습니다"라고 나와요</summary><div>
+      <p>config.ini의 <b>그룹코드·매장코드</b>가 맞는지 3단계 방법으로 다시 확인하세요.</p>
+      <p>최근 7일 동안 출고가 없었다면 정상이에요. <code>조회기간일수 = 7</code>을 <code>14</code>로 늘려서 확인할 수 있어요.</p>
+    </div></details>
+    <details><summary>"매장:" 뒤에 다른 매장 이름이 나와요</summary><div>
+      <p>매장코드가 틀렸어요. 결과를 쓰지 말고 config.ini의 매장코드를 고친 뒤 다시 실행하세요.</p>
+    </div></details>
+    <details><summary>"패킹리스트를 못 찾았습니다"라고 나와요</summary><div>
+      <p>카톡에서 파일을 <b>[저장]</b>했는지 확인하세요. 미리보기만 하면 저장되지 않아요.</p>
+      <p>3일보다 오래된 파일이면 아이콘 위로 끌어다 놓으세요. 5단계의 저장 위치도 확인하세요.</p>
+    </div></details>
+    <details><summary>"출고건 못 찾음"이라고 나와요</summary><div>
+      <p>파일 이름에 날짜(예: 20261117)가 있는지, 출고메모에 같은 날짜(11/17)가 있는지 확인하세요. good-md에 아직 출고 등록이 안 됐을 수도 있어요.</p>
+    </div></details>
+  </div>
+  <div class="help">
+    <h3>그래도 안 되면</h3>
+    <p>검은 창 화면을 캡처(<kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>)해서 담당자에게 보내 주세요. 로그인 문제라면 <span class="file">입점검수_자동화</span> 폴더 안의 <span class="file">로그인_진단화면.png</span>도 같이 보내 주세요. <b>비밀번호는 절대 보내지 마세요.</b></p>
+  </div>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var KEY="mardi-store-setup-steps";
+  var boxes=[].slice.call(document.querySelectorAll('.step input[type=checkbox]'));
+  var saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+  function update(){
+    var done=0;
+    boxes.forEach(function(b){b.closest('.step').classList.toggle('done',b.checked);if(b.checked)done++;});
+    document.getElementById('ptext').textContent=done===boxes.length?"설치 완료!":done+" / "+boxes.length+" 완료";
+    document.getElementById('pbar').style.width=(done/boxes.length*100)+"%";
+  }
+  boxes.forEach(function(b){
+    b.checked=!!saved[b.id];
+    b.addEventListener('change',function(){saved[b.id]=b.checked;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}update();});
+  });
+  update();
+})();
+</script>

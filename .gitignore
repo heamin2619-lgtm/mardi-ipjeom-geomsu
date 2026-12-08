@@ -1,0 +1,12 @@
+# 개인 정보 / 실행 중 생기는 파일은 절대 올리지 않기
+config.ini
+browser_profile/
+결과/
+_이전버전/
+__pycache__/
+*.png
+*.xlsx
+*.xls
+*.pem
+*.key
+*.new
