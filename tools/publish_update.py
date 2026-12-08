@@ -29,6 +29,20 @@ REQUIRES = {"pandas": "pandas>=2.2,<4", "openpyxl": "openpyxl>=3.1,<4", "xlrd": 
             "playwright": "playwright>=1.49,<2", "keyring": "keyring>=25,<27",
             "cryptography": "cryptography>=42,<47"}
 ZIP_FILES = sorted(ALLOWED | {"2_입점검수_실행.bat", "manifest.json"})
+UPDATE_README = """입점검수 자동화 업데이트 방법 (이미 쓰고 있는 노트북용, 5분)
+=====================================
+
+1) 이 zip 안의 파일을 전부 복사합니다. (★업데이트_방법.txt 는 빼도 됨)
+2) 지금 쓰는 "입점검수_자동화" 폴더에 붙여넣습니다.
+   "파일 바꾸기" 창이 뜨면 [대상 폴더의 파일 덮어쓰기] 를 누릅니다.
+   ※ config.ini 는 이 zip 에 없으니 내 설정은 그대로 남습니다.
+3) "1_설치.bat" 을 한 번 실행합니다. (부품 추가 설치, 1~2분)
+   파란 경고창이 뜨면 [추가 정보] → [실행]
+4) 평소처럼 "2_입점검수_실행.bat" (바탕화면 "입점검수") 실행
+
+이번 한 번만 하면, 다음부터는 실행할 때 자동으로 최신 버전으로 바뀝니다.
+(검은 창 맨 위에 [업데이트 확인] 이 나옵니다)
+"""
 
 
 def make_key():
@@ -87,6 +101,7 @@ def build_zip():
     with zipfile.ZipFile(upd, "w", zipfile.ZIP_DEFLATED) as z:
         for name in ZIP_FILES:
             z.write(os.path.join(REPO, name), name)
+        z.writestr("★업데이트_방법.txt", ("﻿" + UPDATE_README).replace("\n", "\r\n").encode("utf-8"))
     return out, upd
 
 
